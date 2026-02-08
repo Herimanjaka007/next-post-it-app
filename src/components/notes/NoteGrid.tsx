@@ -8,8 +8,11 @@ import { Loader } from "lucide-react"
 import { NoteFrontEnd } from "@/types/noteFrontend"
 
 const NoteGrid = () => {
-    const { notes, activeNoteId, setActiveNoteId, addNote, loading, deleteNote, selectedColor } = useNotes()
+    const { notes, activeNoteId, setActiveNoteId, addNote, loading, deleteNote, selectedColor, error } = useNotes()
     const noteContainerRef = useRef<HTMLDivElement>(null);
+    if (error) {
+        throw error;
+    }
 
     const handleFocus = useCallback(({ id }: NoteFrontEnd) => {
         setActiveNoteId(id)
@@ -51,7 +54,7 @@ const NoteGrid = () => {
                         )
                     })
             }
-        </ section>
+        </section>
     )
 }
 

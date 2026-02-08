@@ -16,6 +16,7 @@ interface NotesContextType {
     selectedColor: Color;
     setSelectedColor: (color: Color) => void;
     loading: boolean;
+    error: Error | null;
 }
 
 const NotesContext = createContext<NotesContextType | undefined>(undefined);
@@ -25,6 +26,7 @@ export const NotesProvider = ({ children }: { children: ReactNode }) => {
     const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
     const [selectedColor, setSelectedColor] = useState<Color>("cyan");
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<Error | null>(null);
 
     const addNote = useCallback(async (note: Note) => {
         const res = await fetch("/api/notes", {
@@ -60,12 +62,15 @@ export const NotesProvider = ({ children }: { children: ReactNode }) => {
     const getNotes = useCallback(async (): Promise<NoteFrontEnd[]> => {
         try {
             const res = await fetch("/api/notes");
-            if (!res.ok) throw new Error("Failed to fetch notes");
+            if (!res.ok) throw new Error(`Failed to fetch notes: ${res.status} ${res.statusText}`);
             const notes = await res.json();
+            setError(null);
             return notes;
-        } catch (error) {
+        } catch (err) {
+            const error = err instanceof Error ? err : new Error("Unknown error occurred");
             console.error("Error fetching notes:", error);
-            return [];
+            setError(error);
+            throw error;
         } finally {
             setLoading(false);
         }
@@ -85,7 +90,8 @@ export const NotesProvider = ({ children }: { children: ReactNode }) => {
         updateNote,
         deleteNote,
         selectedColor,
-        setSelectedColor
+        setSelectedColor,
+        error
     };
     return (
         <NotesContext.Provider value={value}>

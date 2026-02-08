@@ -1,6 +1,7 @@
 import { deleteNote, updateNote } from "@/services/noteService";
 import { NotePayload } from "@/types/notePayload";
 import { NextRequest, NextResponse } from "next/server";
+
 interface Context {
     params: Promise<{ id: string }>
 }
