@@ -29,35 +29,52 @@ export const NotesProvider = ({ children }: { children: ReactNode }) => {
     const [error, setError] = useState<Error | null>(null);
 
     const addNote = useCallback(async (note: Note) => {
-        const res = await fetch("/api/notes", {
-            method: "POST",
-            body: JSON.stringify(note)
-        });
-        if (res.ok) {
+        try {
+            const res = await fetch("/api/notes", {
+                method: "POST",
+                body: JSON.stringify(note)
+            });
+            if (!res.ok) throw new Error(`Failed to add note: ${res.status} ${res.statusText}`);
             const newNote = await res.json();
             setNotes(prevNotes => [...prevNotes, newNote]);
+        } catch (err) {
+            const error = err instanceof Error ? err : new Error("Unknown error occurred");
+            console.error("Error adding note:", error);
+            setError(error);
         }
     }, []);
 
     const updateNote = useCallback(async (noteId: string, note: NotePayload) => {
-        const res = await fetch(`/api/notes/${noteId}`, {
-            method: "PUT",
-            body: JSON.stringify(note)
-        });
-        if (res.ok) {
-            console.log("Note updated successfully");
+        try {
+            const res = await fetch(`/api/notes/${noteId}`, {
+                method: "PUT",
+                body: JSON.stringify(note)
+            });
+            if (!res.ok) throw new Error(`Failed to update note: ${res.status} ${res.statusText}`);
+            // Update local state immediately for better UX
+            setNotes(prevNotes =>
+                prevNotes.map(n => n.id === noteId ? { ...n, ...note } : n)
+            );
+        } catch (err) {
+            const error = err instanceof Error ? err : new Error("Unknown error occurred");
+            console.error("Error updating note:", error);
+            setError(error);
         }
     }, []);
 
     const deleteNote = useCallback(async (noteId: string) => {
-        const res = await fetch(`/api/notes/${noteId}`, {
-            method: "DELETE",
-        });
-        if (res.ok) {
-            const newNotes = [...notes].filter(note => note.id !== noteId);
-            setNotes(newNotes);
+        try {
+            const res = await fetch(`/api/notes/${noteId}`, {
+                method: "DELETE",
+            });
+            if (!res.ok) throw new Error(`Failed to delete note: ${res.status} ${res.statusText}`);
+            setNotes(prevNotes => prevNotes.filter(note => note.id !== noteId));
+        } catch (err) {
+            const error = err instanceof Error ? err : new Error("Unknown error occurred");
+            console.error("Error deleting note:", error);
+            setError(error);
         }
-    }, [notes]);
+    }, []);
 
     const getNotes = useCallback(async (): Promise<NoteFrontEnd[]> => {
         try {
