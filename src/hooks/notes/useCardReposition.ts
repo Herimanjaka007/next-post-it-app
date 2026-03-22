@@ -85,7 +85,7 @@ export function useCardReposition(
         };
     }, [dragging, handleMouseMove, handleMouseUp]);
 
-    // Sync position when props change
+
     useEffect(() => {
         setPosition({ x, y });
     }, [x, y]);
