@@ -12,6 +12,8 @@ export function useCardReposition(
     const dragStartPos = useRef<{ mouseX: number; mouseY: number; cardX: number; cardY: number } | null>(null);
     const cardRef = useRef<HTMLDivElement>(null);
     const rafId = useRef<number | null>(null);
+    const resizeRafId = useRef<number | null>(null);
+    const prevWindowSize = useRef({ width: window.innerWidth, height: window.innerHeight });
     const { waitAndUpdate } = useWaitUpdate(noteId, 1.5);
 
     const handleMouseDown = useCallback((e: React.MouseEvent) => {
@@ -67,6 +69,48 @@ export function useCardReposition(
         dragStartPos.current = null;
     }, [waitAndUpdate, position]);
 
+    const handleResize = useCallback(() => {
+        if (cardRef.current && resizeRafId.current === null) {
+            resizeRafId.current = requestAnimationFrame(() => {
+                const newWidth = window.innerWidth;
+                const newHeight = window.innerHeight;
+                const cardWidth = cardRef.current!.offsetWidth;
+                const cardHeight = cardRef.current!.offsetHeight;
+
+                let newX = position.x!;
+                let newY = position.y!;
+
+                const threshold = 50; // Distance pour considérer "près du bord"
+
+                if (prevWindowSize.current.width - (position.x! + cardWidth) < threshold) {
+                    newX = newWidth - cardWidth - 10;
+                } else if (position.x! < threshold) {
+                    newX = Math.max(0, newX);
+                } else {
+                    const ratioX = position.x! / prevWindowSize.current.width;
+                    newX = ratioX * newWidth;
+                }
+
+                if (position.y! < threshold) {
+                    newY = Math.max(0, newY);
+                } else {
+                    const ratioY = position.y! / prevWindowSize.current.height;
+                    newY = ratioY * newHeight;
+                }
+
+                newX = Math.min(Math.max(0, newX), newWidth - cardWidth);
+                newY = Math.max(0, newY);
+
+                const newPosition = { x: newX, y: newY };
+                setPosition(newPosition);
+                waitAndUpdate(newPosition);
+
+                prevWindowSize.current = { width: newWidth, height: newHeight };
+                resizeRafId.current = null;
+            });
+        }
+    }, [position, waitAndUpdate]);
+
     useEffect(() => {
         if (dragging) {
             document.addEventListener("mousemove", handleMouseMove);
@@ -85,6 +129,16 @@ export function useCardReposition(
         };
     }, [dragging, handleMouseMove, handleMouseUp]);
 
+    useEffect(() => {
+        window.addEventListener("resize", handleResize);
+        return () => {
+            window.removeEventListener("resize", handleResize);
+            if (resizeRafId.current !== null) {
+                cancelAnimationFrame(resizeRafId.current);
+                resizeRafId.current = null;
+            }
+        };
+    }, [handleResize]);
 
     useEffect(() => {
         setPosition({ x, y });
